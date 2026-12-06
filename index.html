@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#176b3a">
+<title>Sugarcane Yield Calculator</title>
+<style>
+:root{color-scheme:light;--green:#176b3a;--ink:#193528;--muted:#64776b;--line:#d6e2d8;--pale:#eaf5ec}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#f2f7f1;color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{max-width:620px;margin:0 auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 5px 22px #153b2015}
+h1{margin:0;color:var(--green);font-size:23px}
+.intro{margin:6px 0 18px;color:var(--muted);font-size:13px}
+h2{font-size:15px;margin:18px 0 8px;color:#28563a}
+label{display:block;font-weight:650;font-size:14px;margin:11px 0 5px}
+input,select{display:block;width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink);font:inherit;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{margin:4px 0 0;font-size:12px;color:var(--muted)}
+button{border:0;border-radius:11px;min-height:48px;padding:12px;font:700 15px system-ui;cursor:pointer}
+.primary{width:100%;margin-top:17px;background:var(--green);color:#fff}
+.secondary{background:#edf2ee;color:#234b33}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
+#error{min-height:18px;margin-top:8px;color:#a32929;font-size:13px}
+.result{margin-top:16px;padding:15px;border-radius:13px;background:var(--pale);border:1px solid #c6dfcb}
+.kicker{font-size:13px;color:#567061}
+.yield{font-size:34px;font-weight:850;color:var(--green);margin:3px 0}
+#details{border-top:1px solid #c8dfcd;margin-top:11px;padding-top:9px;font-size:14px;line-height:1.8}
+#formula{margin-top:10px;padding:10px;border-radius:9px;background:#f7faf7;color:#53675a;font-size:12px;overflow-wrap:anywhere}
+.note{margin:14px 0 0;color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:380px){main{padding:14px}.grid{gap:8px}.yield{font-size:29px}}
+</style>
+</head>
+<body>
+<main>
+<h1>🌱 Sugarcane Yield Calculator</h1>
+<p class="intro">Choose your planting system. The calculator displays only the spacing inputs needed for that system.</p>
+
+<label for="system">Planting arrangement</label>
+<select id="system">
+  <option value="paired">Paired rows (e.g. 3 ft + 6 ft)</option>
+  <option value="equal">Equal / uniform rows</option>
+</select>
+
+<section id="pairedSection">
+  <h2>Paired-row spacing</h2>
+  <div class="grid">
+    <div>
+      <label for="within">Within-pair spacing (ft)</label>
+      <input id="within" type="number" min="0.1" step="0.1" value="3">
+    </div>
+    <div>
+      <label for="between">Between-pair spacing (ft)</label>
+      <input id="between" type="number" min="0.1" step="0.1" value="6">
+    </div>
+  </div>
+  <p class="hint">Example: 3 ft between the two rows in a pair; 6 ft from one pair to the next.</p>
+</section>
+
+<section id="equalSection" hidden>
+  <h2>Equal-row spacing</h2>
+  <label for="equalSpacing">Distance between adjacent rows (ft)</label>
+  <input id="equalSpacing" type="number" min="0.1" step="0.1" value="5">
+  <p class="hint">Only one spacing value is required for equally spaced rows.</p>
+</section>
+
+<h2>Planting and crop details</h2>
+<div class="grid">
+  <div>
+    <label for="setts">Setts per running foot</label>
+    <input id="setts" type="number" min="0.01" step="0.1" value="1">
+    <p class="hint">Example: 1 sett per foot of row.</p>
+  </div>
+  <div>
+    <label for="buds">Buds per sett</label>
+    <select id="buds">
+      <option value="1">1 bud</option>
+      <option value="2" selected>2 buds</option>
+      <option value="3">3 buds</option>
+    </select>
+    <p class="hint">Recorded only; not multiplied again.</p>
+  </div>
+  <div>
+    <label for="canes">Harvestable canes per planted sett</label>
+    <input id="canes" type="number" min="0" step="0.1" value="5">
+  </div>
+  <div>
+    <label for="weight">Average cane weight (kg)</label>
+    <input id="weight" type="number" min="0" step="0.05" value="2">
+  </div>
+  <div>
+    <label for="area">Area (acres)</label>
+    <input id="area" type="number" min="0.01" step="0.01" value="1">
+  </div>
+</div>
+
+<div id="error" role="alert"></div>
+<button class="primary" id="calculate" type="button">Calculate yield</button>
+<div class="actions">
+  <button class="secondary" id="share" type="button">Share result</button>
+  <button class="secondary" id="reset" type="button">Reset example</button>
+</div>
+
+<section class="result" aria-live="polite">
+  <div class="kicker">Estimated yield per acre</div>
+  <div class="yield" id="yield">96.80 tonnes</div>
+  <div class="kicker" id="total">Estimated total for 1.00 acre: 96.80 tonnes</div>
+  <div id="details"></div>
+  <div id="formula"></div>
+</section>
+<p class="note"><b>Important:</b> “Harvestable canes per planted sett” must already include establishment losses and represent final millable canes per original sett. Do not apply a second survival deduction. This is a planning estimate, not a guaranteed field yield.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const byId = (id) => document.getElementById(id);
+  const number = (id) => Number(byId(id).value);
+  let shareText = "";
+
+  function fmt(value, digits = 2) {
+    return value.toLocaleString("en-IN", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits
+    });
+  }
+
+  function showError(message) {
+    byId("error").textContent = message;
+    byId("yield").textContent = "—";
+    byId("total").textContent = "Please correct the inputs.";
+    byId("details").textContent = "";
+    byId("formula").textContent = "";
+    shareText = "";
+    return false;
+  }
+
+  function updateArrangement() {
+    const paired = byId("system").value === "paired";
+    byId("pairedSection").hidden = !paired;
+    byId("equalSection").hidden = paired;
+    calculate();
+  }
+
+  function calculate() {
+    byId("error").textContent = "";
+    const paired = byId("system").value === "paired";
+    let rowFeetPerAcre;
+    let spacingDescription;
+    let geometryFormula;
+
+    if (paired) {
+      const within = number("within");
+      const between = number("between");
+      if (!(within > 0) || !(between > 0)) {
+        return showError("Enter positive values for both paired-row spacings.");
+      }
+      rowFeetPerAcre = 43560 * 2 / (within + between);
+      spacingDescription = `Paired rows: ${fmt(within,1)} ft within pair; ${fmt(between,1)} ft between pairs`;
+      geometryFormula = `43,560 × 2 ÷ (${within} + ${between})`;
+    } else {
+      const spacing = number("equalSpacing");
+      if (!(spacing > 0)) {
+        return showError("Enter a positive equal-row spacing.");
+      }
+      rowFeetPerAcre = 43560 / spacing;
+      spacingDescription = `Equal rows: ${fmt(spacing,1)} ft between adjacent rows`;
+      geometryFormula = `43,560 ÷ ${spacing}`;
+    }
+
+    const settsPerFoot = number("setts");
+    const canesPerSett = number("canes");
+    const caneWeight = number("weight");
+    const area = number("area");
+
+    if (!(settsPerFoot > 0) || !(canesPerSett >= 0) ||
+        !(caneWeight >= 0) || !(area > 0) ||
+        ![settsPerFoot, canesPerSett, caneWeight, area].every(Number.isFinite)) {
+      return showError("Enter valid positive sett density and area. Cane count and weight cannot be negative.");
+    }
+
+    const settsPerAcre = rowFeetPerAcre * settsPerFoot;
+    const millableCanesPerAcre = settsPerAcre * canesPerSett;
+    const kilogramsPerAcre = millableCanesPerAcre * caneWeight;
+    const tonnesPerAcre = kilogramsPerAcre / 1000;
+    const totalTonnes = tonnesPerAcre * area;
+
+    byId("yield").textContent = `${fmt(tonnesPerAcre)} tonnes`;
+    byId("total").textContent = `Estimated total for ${fmt(area)} acre(s): ${fmt(totalTonnes)} tonnes`;
+
+    byId("details").innerHTML =
+      `Planting arrangement: <b>${spacingDescription}</b><br>` +
+      `Effective row length: <b>${Math.round(rowFeetPerAcre).toLocaleString("en-IN")} ft/acre</b><br>` +
+      `Estimated planted setts: <b>${Math.round(settsPerAcre).toLocaleString("en-IN")} per acre</b><br>` +
+      `Estimated harvestable canes: <b>${Math.round(millableCanesPerAcre).toLocaleString("en-IN")} per acre</b><br>` +
+      `Estimated cane weight: <b>${Math.round(kilogramsPerAcre).toLocaleString("en-IN")} kg/acre</b>`;
+
+    byId("formula").textContent =
+      `Formula: (${geometryFormula}) × ${settsPerFoot} setts/ft × ` +
+      `${canesPerSett} harvestable canes/sett × ${caneWeight} kg/cane ÷ 1,000 ` +
+      `= ${fmt(tonnesPerAcre)} tonnes/acre.`;
+
+    shareText =
+      `SUGARCANE YIELD ESTIMATE\n${spacingDescription}\n` +
+      `Setts per running foot: ${settsPerFoot}\n` +
+      `Buds per sett: ${byId("buds").value}\n` +
+      `Harvestable canes per planted sett: ${canesPerSett}\n` +
+      `Average cane weight: ${caneWeight} kg\n` +
+      `Effective row length per acre: ${Math.round(rowFeetPerAcre)} ft\n` +
+      `Estimated setts per acre: ${Math.round(settsPerAcre)}\n` +
+      `Estimated harvestable canes per acre: ${Math.round(millableCanesPerAcre)}\n` +
+      `Estimated yield per acre: ${fmt(tonnesPerAcre)} tonnes\n` +
+      `Area: ${area} acres\nEstimated total yield: ${fmt(totalTonnes)} tonnes`;
+
+    return true;
+  }
+
+  function reset() {
+    byId("system").value = "paired";
+    byId("within").value = "3";
+    byId("between").value = "6";
+    byId("equalSpacing").value = "5";
+    byId("setts").value = "1";
+    byId("buds").value = "2";
+    byId("canes").value = "5";
+    byId("weight").value = "2";
+    byId("area").value = "1";
+    updateArrangement();
+  }
+
+  async function share() {
+    if (!shareText && !calculate()) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Sugarcane Yield Estimate", text: shareText });
+      } else if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareText);
+        byId("error").textContent = "Result copied. Paste it into WhatsApp.";
+      } else {
+        const box = document.createElement("textarea");
+        box.value = shareText;
+        box.style.position = "fixed";
+        box.style.opacity = "0";
+        document.body.appendChild(box);
+        box.select();
+        const copied = document.execCommand("copy");
+        box.remove();
+        byId("error").textContent = copied
+          ? "Result copied. Paste it into WhatsApp."
+          : "Copy is unavailable in this browser. Select the result text manually.";
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        byId("error").textContent = "Sharing is unavailable. You can still copy the displayed result.";
+      }
+    }
+  }
+
+  byId("system").addEventListener("change", updateArrangement);
+  byId("calculate").addEventListener("click", calculate);
+  byId("reset").addEventListener("click", reset);
+  byId("share").addEventListener("click", share);
+
+  ["within","between","equalSpacing","setts","buds","canes","weight","area"].forEach((id) => {
+    byId(id).addEventListener("input", calculate);
+    byId(id).addEventListener("change", calculate);
+  });
+
+  updateArrangement();
+})();
+</script>
+</body>
+</html>
